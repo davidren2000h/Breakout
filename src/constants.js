@@ -38,7 +38,11 @@ export const STATE = {
   LIFE_LOST: 'LIFE_LOST',
   WIN: 'WIN',
   GAME_OVER: 'GAME_OVER',
+  QUIT: 'QUIT',
 };
+
+// Total number of distinct level patterns (cycles after this)
+export const TOTAL_PATTERNS = 10;
 
 // Colors
 export const COLORS = {
@@ -48,6 +52,11 @@ export const COLORS = {
   hud: '#eee',
   overlay: 'rgba(0, 0, 0, 0.65)',
   overlayText: '#ffffff',
+  btnContinue: '#2eb872',
+  btnContinueHover: '#3dd98a',
+  btnQuit: '#e94560',
+  btnQuitHover: '#ff6b81',
+  btnText: '#ffffff',
   brickRows: [
     '#e94560', // red
     '#f07b3f', // orange

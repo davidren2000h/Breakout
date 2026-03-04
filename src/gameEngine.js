@@ -15,7 +15,7 @@ import { Paddle } from './paddle.js';
 import { Ball } from './ball.js';
 import { createBricks } from './brick.js';
 import { circleRect } from './collision.js';
-import { drawHUD, drawStateOverlay } from './renderer.js';
+import { drawHUD, drawStateOverlay, BUTTONS } from './renderer.js';
 
 export class Game {
   /**
@@ -27,7 +27,7 @@ export class Game {
     canvas.width = CANVAS_WIDTH;
     canvas.height = CANVAS_HEIGHT;
 
-    this.input = new Input();
+    this.input = new Input(canvas);
     this.paddle = new Paddle();
     this.ball = new Ball();
     this.bricks = [];
@@ -133,18 +133,29 @@ export class Game {
         break;
 
       case STATE.WIN:
-        // Allow proceeding to next level or restart
-        if (this.input.wasPressed('Space')) {
+        // Continue → next level
+        if (this.input.wasClicked(BUTTONS.continue)) {
           this.level += 1;
           this._initLevel();
           this.state = STATE.READY;
+        }
+        // Quit → end game
+        if (this.input.wasClicked(BUTTONS.quit)) {
+          this.state = STATE.QUIT;
         }
         break;
 
       case STATE.GAME_OVER:
         // R to restart (handled above)
         break;
+
+      case STATE.QUIT:
+        // R to restart (handled above)
+        break;
     }
+
+    // Flush any unprocessed clicks at end of frame
+    this.input.flushClicks();
   }
 
   // ── Collisions ─────────────────────────────────────────
@@ -216,8 +227,8 @@ export class Game {
     // Paddle
     this.paddle.draw(ctx);
 
-    // Ball (don't draw when game over or before init)
-    if (this.state !== STATE.GAME_OVER) {
+    // Ball (don't draw when game over / quit)
+    if (this.state !== STATE.GAME_OVER && this.state !== STATE.QUIT) {
       this.ball.draw(ctx);
     }
 
@@ -226,7 +237,7 @@ export class Game {
 
     // State overlays
     if (this.state !== STATE.PLAYING) {
-      drawStateOverlay(ctx, this.state);
+      drawStateOverlay(ctx, this.state, this.input.mousePos, this.score);
     }
   }
 }

@@ -69,19 +69,82 @@ export class Brick {
   }
 }
 
+// ── Level Patterns ──────────────────────────────────────────
+// Each pattern is a function (row, col, level) → hp (0 = no brick)
+
+const patterns = [
+  // 0 – Full grid (classic)
+  (_r, _c) => 1,
+
+  // 1 – Checkerboard
+  (r, c) => (r + c) % 2 === 0 ? 1 : 0,
+
+  // 2 – Diamond
+  (r, c) => {
+    const cr = (BRICK_ROWS - 1) / 2;
+    const cc = (BRICK_COLS - 1) / 2;
+    return (Math.abs(r - cr) / cr + Math.abs(c - cc) / cc) <= 1 ? 1 : 0;
+  },
+
+  // 3 – Horizontal stripes (rows 0,1 and 3,4)
+  (r) => (r <= 1 || (r >= 3 && r <= 4)) ? 1 : 0,
+
+  // 4 – Vertical stripes (alternate pairs of columns)
+  (_r, c) => Math.floor(c / 2) % 2 === 0 ? 1 : 0,
+
+  // 5 – Pyramid
+  (r, c) => {
+    const half = Math.floor(BRICK_COLS / 2);
+    const spread = Math.floor((r / (BRICK_ROWS - 1)) * half);
+    return (c >= half - spread && c <= half + spread) ? 1 : 0;
+  },
+
+  // 6 – Inverted pyramid
+  (r, c) => {
+    const half = Math.floor(BRICK_COLS / 2);
+    const spread = Math.floor(((BRICK_ROWS - 1 - r) / (BRICK_ROWS - 1)) * half);
+    return (c >= half - spread && c <= half + spread) ? 1 : 0;
+  },
+
+  // 7 – Frame / hollow rectangle
+  (r, c) =>
+    (r === 0 || r === BRICK_ROWS - 1 || c === 0 || c === BRICK_COLS - 1) ? 1 : 0,
+
+  // 8 – Cross / plus sign
+  (r, c) => {
+    const midR = Math.floor(BRICK_ROWS / 2);
+    const midC = Math.floor(BRICK_COLS / 2);
+    return (Math.abs(r - midR) <= 1 || Math.abs(c - midC) <= 1) ? 1 : 0;
+  },
+
+  // 9 – Zigzag
+  (r, c) => {
+    const offset = r % 2 === 0 ? 0 : 1;
+    return (c + offset) % 3 !== 0 ? 1 : 0;
+  },
+];
+
 /**
- * Generate the brick grid for a given level.
+ * Generate bricks for a given level with varied layouts.
  * @param {number} level – 1-based level number
  * @returns {Brick[]}
  */
 export function createBricks(level = 1) {
+  const patternIndex = (level - 1) % patterns.length;
+  const patternFn = patterns[patternIndex];
   const bricks = [];
+
   for (let r = 0; r < BRICK_ROWS; r++) {
     for (let c = 0; c < BRICK_COLS; c++) {
-      // Higher levels introduce multi-hp bricks in top rows
-      let hp = 1;
-      if (level >= 2 && r < 2) hp = 2;
-      if (level >= 3 && r < 1) hp = 3;
+      const baseHp = patternFn(r, c);
+      if (baseHp === 0) continue; // no brick at this position
+
+      // Scale HP with level for added difficulty
+      let hp = baseHp;
+      const cycle = Math.floor((level - 1) / patterns.length); // how many times we've looped
+      if (cycle >= 1 && r < 2) hp = 2;
+      if (cycle >= 2 && r < 1) hp = 3;
+
       bricks.push(new Brick(r, c, hp));
     }
   }

@@ -7,6 +7,20 @@ import {
   STATE,
 } from './constants.js';
 
+// ── Button geometry (shared with game engine for hit-testing) ──
+
+const BTN_WIDTH = 160;
+const BTN_HEIGHT = 46;
+const BTN_GAP = 30;
+const BTN_Y = CANVAS_HEIGHT / 2 + 50;
+const BTN_CONTINUE_X = CANVAS_WIDTH / 2 - BTN_WIDTH - BTN_GAP / 2;
+const BTN_QUIT_X = CANVAS_WIDTH / 2 + BTN_GAP / 2;
+
+export const BUTTONS = {
+  continue: { x: BTN_CONTINUE_X, y: BTN_Y, w: BTN_WIDTH, h: BTN_HEIGHT },
+  quit:     { x: BTN_QUIT_X,     y: BTN_Y, w: BTN_WIDTH, h: BTN_HEIGHT },
+};
+
 /**
  * Draw HUD (score, lives, level) at the top.
  */
@@ -50,9 +64,32 @@ export function drawOverlay(ctx, lines) {
 }
 
 /**
- * State-specific overlays.
+ * Draw a rounded-rect button.
  */
-export function drawStateOverlay(ctx, state) {
+function drawButton(ctx, rect, label, bgColor, hoverColor, mousePos) {
+  const hovered = mousePos &&
+    mousePos.x >= rect.x && mousePos.x <= rect.x + rect.w &&
+    mousePos.y >= rect.y && mousePos.y <= rect.y + rect.h;
+
+  ctx.fillStyle = hovered ? hoverColor : bgColor;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
+  ctx.fill();
+
+  // Button label
+  ctx.fillStyle = COLORS.btnText;
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2);
+}
+
+/**
+ * State-specific overlays.
+ * @param {{ x: number, y: number } | null} mousePos – current mouse position on canvas
+ * @param {number} score – current score (used in quit screen)
+ */
+export function drawStateOverlay(ctx, state, mousePos, score = 0) {
   switch (state) {
     case STATE.INIT:
     case STATE.READY:
@@ -62,10 +99,15 @@ export function drawStateOverlay(ctx, state) {
       drawOverlay(ctx, ['Life Lost!', 'Press SPACE to continue']);
       break;
     case STATE.WIN:
-      drawOverlay(ctx, ['🎉 You Win!', 'Press R to play again']);
+      drawOverlay(ctx, ['🎉 Round Clear!']);
+      drawButton(ctx, BUTTONS.continue, 'Continue', COLORS.btnContinue, COLORS.btnContinueHover, mousePos);
+      drawButton(ctx, BUTTONS.quit, 'Quit', COLORS.btnQuit, COLORS.btnQuitHover, mousePos);
       break;
     case STATE.GAME_OVER:
       drawOverlay(ctx, ['Game Over', 'Press R to restart']);
+      break;
+    case STATE.QUIT:
+      drawOverlay(ctx, ['Thanks for playing!', `Final Score: ${score}`, 'Press R to restart']);
       break;
   }
 }
