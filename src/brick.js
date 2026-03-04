@@ -70,49 +70,53 @@ export class Brick {
 }
 
 // ── Level Patterns ──────────────────────────────────────────
-// Each pattern is a function (row, col, level) → hp (0 = no brick)
+// Each pattern is a function (row, col, totalRows) → hp (0 = no brick)
 
 const patterns = [
   // 0 – Full grid (classic)
-  (_r, _c) => 1,
+  () => 1,
 
   // 1 – Checkerboard
   (r, c) => (r + c) % 2 === 0 ? 1 : 0,
 
   // 2 – Diamond
-  (r, c) => {
-    const cr = (BRICK_ROWS - 1) / 2;
+  (r, c, rows) => {
+    const cr = (rows - 1) / 2;
     const cc = (BRICK_COLS - 1) / 2;
-    return (Math.abs(r - cr) / cr + Math.abs(c - cc) / cc) <= 1 ? 1 : 0;
+    return (Math.abs(r - cr) / Math.max(cr, 0.5) + Math.abs(c - cc) / cc) <= 1 ? 1 : 0;
   },
 
-  // 3 – Horizontal stripes (rows 0,1 and 3,4)
-  (r) => (r <= 1 || (r >= 3 && r <= 4)) ? 1 : 0,
+  // 3 – Horizontal stripes (even rows filled)
+  (r) => r % 2 === 0 ? 1 : 0,
 
   // 4 – Vertical stripes (alternate pairs of columns)
   (_r, c) => Math.floor(c / 2) % 2 === 0 ? 1 : 0,
 
   // 5 – Pyramid
-  (r, c) => {
+  (r, c, rows) => {
     const half = Math.floor(BRICK_COLS / 2);
-    const spread = Math.floor((r / (BRICK_ROWS - 1)) * half);
+    const spread = rows > 1
+      ? Math.floor((r / (rows - 1)) * half)
+      : half;
     return (c >= half - spread && c <= half + spread) ? 1 : 0;
   },
 
   // 6 – Inverted pyramid
-  (r, c) => {
+  (r, c, rows) => {
     const half = Math.floor(BRICK_COLS / 2);
-    const spread = Math.floor(((BRICK_ROWS - 1 - r) / (BRICK_ROWS - 1)) * half);
+    const spread = rows > 1
+      ? Math.floor(((rows - 1 - r) / (rows - 1)) * half)
+      : half;
     return (c >= half - spread && c <= half + spread) ? 1 : 0;
   },
 
   // 7 – Frame / hollow rectangle
-  (r, c) =>
-    (r === 0 || r === BRICK_ROWS - 1 || c === 0 || c === BRICK_COLS - 1) ? 1 : 0,
+  (r, c, rows) =>
+    (r === 0 || r === rows - 1 || c === 0 || c === BRICK_COLS - 1) ? 1 : 0,
 
   // 8 – Cross / plus sign
-  (r, c) => {
-    const midR = Math.floor(BRICK_ROWS / 2);
+  (r, c, rows) => {
+    const midR = Math.floor(rows / 2);
     const midC = Math.floor(BRICK_COLS / 2);
     return (Math.abs(r - midR) <= 1 || Math.abs(c - midC) <= 1) ? 1 : 0;
   },
@@ -134,9 +138,12 @@ export function createBricks(level = 1) {
   const patternFn = patterns[patternIndex];
   const bricks = [];
 
-  for (let r = 0; r < BRICK_ROWS; r++) {
+  // Rows ramp up: 1 row at level 1, 2 at level 2, … max 5
+  const maxRows = Math.min(level, 5);
+
+  for (let r = 0; r < maxRows; r++) {
     for (let c = 0; c < BRICK_COLS; c++) {
-      const baseHp = patternFn(r, c);
+      const baseHp = patternFn(r, c, maxRows);
       if (baseHp === 0) continue; // no brick at this position
 
       // Scale HP with level for added difficulty
